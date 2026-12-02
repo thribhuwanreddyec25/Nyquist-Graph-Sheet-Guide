@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nyquist Graph Sheet Guide</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a patient drawing tutor, one step at a time
+   IDEA: a real 1 mm graph sheet that fills in as you click through
+   PICTURE: the graph sheet itself, to scale at 3 cm per unit
+   COLOUR and TYPE: graph-paper orange grid, blue-black ink, blue curve, red critical point; Libre Franklin
+   LAYOUT: modest title, controls, sheet, caption; stacks on phones */
+:root{color-scheme:light dark;--bg:light-dark(#e9ecef,#0e1012);--paper:light-dark(#ffffff,#181b1e);--ink:light-dark(#1b2a4a,#dfe6f2);--mut:light-dark(#5c6676,#9aa3b2);--rule:light-dark(#d6e2f0,#243040);--margin:light-dark(#d9534f,#c0504d);--box:light-dark(#1b2a4a,#dfe6f2);--hi:light-dark(#fff4c2,#3a3318);--grid:light-dark(#e6eef6,#20262d);--curve:light-dark(#0d5fa8,#5aa9ee);--red:light-dark(#c0392b,#f07167)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Libre Franklin",system-ui,sans-serif;overflow-x:clip}
+main{max-width:900px;margin:0 auto;padding:clamp(14px,3vw,32px) max(3vw,12px)}
+h1{font-size:clamp(22px,3.6vw,30px);line-height:1.15;margin:0 0 4px;font-weight:800;text-wrap:balance}
+.sub{color:var(--mut);margin:0 0 14px}
+button{font:inherit;font-size:15px;min-height:44px;padding:8px 16px;border-radius:6px;border:1px solid var(--curve);background:transparent;color:var(--curve);cursor:pointer}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible{outline:2px solid var(--curve);outline-offset:2px}
+.tip{color:var(--mut);font-size:14px;margin:8px 0 0}
+:root{--g1:light-dark(#f3c9b8,#3a2a25);--g2:light-dark(#e39a80,#6b4436);--ok:light-dark(#1e8449,#58d68d)}
+.vg{border:2px solid var(--curve);padding:12px 14px}
+.vg summary{font-size:17px;color:var(--curve)}
+.vgbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 0 6px}
+#vlabel{font-weight:800}
+.dots{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:0 0 10px}
+.dots button{min-height:32px;min-width:32px;padding:0;border-radius:50%;font-size:13px}
+.dots button[aria-current=true]{background:var(--curve);color:var(--paper)}
+.sheetfig{background:light-dark(#fffaf6,#16181a);border:1px solid var(--rule);border-radius:4px}
+.sheetfig svg{display:block;width:100%;height:auto}
+.gt{font-size:3.4px;fill:var(--ink);font-weight:600}
+.gs2{font-size:2.9px;fill:var(--ink)}
+.red{fill:var(--red)}.ok{fill:var(--ok);font-weight:600}
+.pts circle{fill:var(--ink)}
+.pl text{fill:var(--mut)}
+.arw{stroke:var(--curve);stroke-width:.9}
+.lead{stroke:var(--mut);stroke-width:.25}
+.cap{background:var(--hi);border-radius:6px;padding:12px 14px;margin:10px 0 4px;line-height:1.55;min-height:96px}
+.cap b{display:block;margin-bottom:4px}
+#gs [data-s],#gs [data-only]{transition:opacity .35s}
+@media(prefers-reduced-motion:reduce){#gs [data-s],#gs [data-only]{transition:none}}
+.sheetfig{position:relative}
+.tip2{position:absolute;z-index:2;pointer-events:none;background:var(--ink);color:var(--paper);font-size:14px;line-height:1.45;padding:8px 10px;border-radius:6px;white-space:nowrap;transform:translate(-50%,calc(-100% - 12px));box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.tip2 b{display:block;font-size:15px}
+#gs polyline,#gs line,#gs text{pointer-events:none}
+.pts .hit{fill:transparent;cursor:pointer;outline:none}
+.pts .dot{pointer-events:none}
+.pts .on{fill:var(--red)!important;r:1.7}
+
+.vg{border:2px solid var(--curve);border-radius:8px;padding:12px 14px;background:var(--paper)}
+@media(max-width:600px){.vg{padding:10px 8px}.vgbar button{padding:8px 12px}}
+svg text{font-family:"Libre Franklin",sans-serif}
+</style>
+</head>
+<body>
+<main>
+<h1>Drawing the Nyquist plot on a graph sheet</h1>
+<p class="sub">G(s)H(s) = 20 / [(s+1)(s+2)(s+3)] · Scale 1 unit = 3 cm · Hover or tap a dot (from step 4) to see its values</p>
+<section class="vg">
+<div class="vgbar">
+<button type="button" id="vprev" aria-label="Previous step">← Prev</button>
+<span id="vlabel" aria-live="polite">Step 1 of 9</span>
+<button type="button" id="vnext" aria-label="Next step">Next →</button>
+</div>
+<div class="dots" id="vdots"></div>
+<div class="sheetfig" id="sf"><div class="tip2" id="tip2" role="status" hidden></div>
+<svg id="gs" viewBox="-55 -80 180 160" role="img" aria-label="Graph sheet showing the Nyquist plot being drawn step by step">
+<defs>
+<pattern id="mm" width="1" height="1" patternUnits="userSpaceOnUse"><path d="M1 0H0V1" fill="none" stroke="var(--g1)" stroke-width=".08"/></pattern>
+<pattern id="cm" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="10" height="10" fill="url(#mm)"/><path d="M10 0H0V10" fill="none" stroke="var(--g2)" stroke-width=".22"/></pattern>
+<marker id="gah" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M1 1L9 5L1 9z" fill="var(--curve)"/></marker>
+<marker id="gax" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M1 1L9 5L1 9" fill="none" stroke="var(--ink)" stroke-width="1.5"/></marker>
+</defs>
+<rect x="-55" y="-80" width="180" height="160" fill="url(#cm)"/>
+
+<g data-s="1"><text x="122" y="-72" class="gt" text-anchor="end">Scale: X & Y axes, 1 unit = 3 cm</text></g>
+
+<g data-s="2">
+<line x1="-50" y1="0" x2="120" y2="0" stroke="var(--ink)" stroke-width=".5" marker-end="url(#gax)"/>
+<line x1="0" y1="76" x2="0" y2="-76" stroke="var(--ink)" stroke-width=".5" marker-end="url(#gax)"/>
+<text x="116" y="5" class="gt">Re</text><text x="2" y="-73" class="gt">jIm</text>
+<g stroke="var(--ink)" stroke-width=".4">
+<line x1="-30" y1="-1.5" x2="-30" y2="1.5"/><line x1="30" y1="-1.5" x2="30" y2="1.5"/><line x1="60" y1="-1.5" x2="60" y2="1.5"/><line x1="90" y1="-1.5" x2="90" y2="1.5"/>
+<line x1="-1.5" y1="-60" x2="1.5" y2="-60"/><line x1="-1.5" y1="-30" x2="1.5" y2="-30"/><line x1="-1.5" y1="30" x2="1.5" y2="30"/><line x1="-1.5" y1="60" x2="1.5" y2="60"/>
+</g>
+<g class="gs2" text-anchor="middle"><text x="30" y="5">1</text><text x="60" y="5">2</text><text x="90" y="5">3</text><text x="-30" y="5" data-hide="3">−1</text></g>
+<g class="gs2" text-anchor="start"><text x="2.5" y="-59">j2</text><text x="2.5" y="-29">j1</text><text x="2.5" y="31">−j1</text><text x="2.5" y="57">−j2</text></g>
+<text x="-2" y="4.5" class="gs2" text-anchor="end">0</text>
+<g data-only="2"><line x1="0" y1="8" x2="30" y2="8" stroke="var(--red)" stroke-width=".5"/><text x="15" y="13" class="gs2 red" text-anchor="middle">3 cm = 1 unit</text></g>
+</g>
+
+<g data-s="3">
+<circle cx="-30" cy="0" r="1.6" fill="var(--red)"/>
+<text x="-33" y="-3" class="gt red" text-anchor="end">(−1, j0)</text>
+</g>
+
+<g data-s="4" class="pts" id="ptg"></g>
+<g data-only="4" class="gs2 pl">
+<text x="100" y="-3" text-anchor="middle">ω=0</text><text x="89" y="40">0.25</text><text x="56" y="62">0.5</text><text x="23" y="74" text-anchor="middle">0.75</text>
+<text x="2" y="66">ω=1</text><text x="-11" y="51">1.25</text><text x="-18" y="38">1.5</text><text x="-24" y="26" text-anchor="end">1.75</text>
+<text x="-24" y="18" text-anchor="end">2</text><text x="-19" y="9" text-anchor="end">2.5</text><text x="-14" y="-3" text-anchor="end">√11</text>
+</g>
+
+<g data-s="5"><polyline id="cpos" fill="none" stroke="var(--curve)" stroke-width=".9" stroke-linejoin="round" stroke-linecap="round" points="100.00,-0.00 99.84,4.70 99.38,9.37 98.61,13.98 97.55,18.52 96.19,22.95 94.57,27.26 92.68,31.42 90.54,35.41 88.18,39.22 85.62,42.82 82.87,46.22 79.95,49.39 76.89,52.33 73.71,55.03 70.42,57.49 67.06,59.72 63.64,61.70 60.17,63.44 56.69,64.96 53.20,66.24 49.72,67.31 46.27,68.16 42.86,68.81 39.50,69.27 36.21,69.54 32.99,69.64 29.84,69.58 26.79,69.36 23.83,69.01 20.97,68.53 18.21,67.92 15.55,67.21 13.00,66.40 10.57,65.51 8.24,64.53 6.02,63.48 3.90,62.37 1.90,61.21 0.00,60.00 0.00,60.00 -2.62,58.14 -5.02,56.21 -7.21,54.23 -9.19,52.23 -10.98,50.21 -12.59,48.19 -14.03,46.18 -15.30,44.18 -16.42,42.22 -17.41,40.29 -18.26,38.40 -18.98,36.55 -19.60,34.76 -20.11,33.01 -20.53,31.32 -20.86,29.69 -21.11,28.12 -21.29,26.60 -21.41,25.14 -21.46,23.74 -21.46,22.39 -21.42,21.11 -21.33,19.87 -21.20,18.70 -21.03,17.57 -20.84,16.50 -20.62,15.48 -20.38,14.51 -20.11,13.58 -19.83,12.70 -19.53,11.86 -19.22,11.07 -18.90,10.31 -18.57,9.60 -18.24,8.92 -17.90,8.28 -17.55,7.67 -17.20,7.09 -16.85,6.55 -16.50,6.03 -16.15,5.55 -15.80,5.09 -15.46,4.65 -15.11,4.24 -14.77,3.85 -14.44,3.49 -14.10,3.14 -13.77,2.82 -13.45,2.51 -13.13,2.23 -12.82,1.95 -12.51,1.70 -12.21,1.46 -11.91,1.23 -11.62,1.02 -11.34,0.82 -11.06,0.64 -10.78,0.46 -10.52,0.30 -10.26,0.14 -10.00,0.00 -9.75,-0.13 -9.51,-0.26 -9.27,-0.38 -9.04,-0.49 -8.81,-0.59 -8.59,-0.69 -8.38,-0.77 -8.17,-0.86 -7.97,-0.93 -7.77,-1.01 -7.57,-1.07 -7.39,-1.13 -7.20,-1.19 -7.02,-1.24 -6.85,-1.29 -6.68,-1.33 -6.51,-1.37 -6.35,-1.41 -6.35,-1.41 -3.48,-1.65 -2.00,-1.38 -1.21,-1.08 -0.77,-0.83 -0.51,-0.64 -0.35,-0.50 -0.25,-0.40 -0.18,-0.32 -0.13,-0.26 -0.10,-0.21 -0.08,-0.18 -0.06,-0.15 -0.05,-0.13 -0.04,-0.11 -0.03,-0.09 -0.03,-0.08 -0.02,-0.07 -0.02,-0.06 -0.01,-0.05 -0.01,-0.05 -0.01,-0.04 -0.01,-0.04 -0.01,-0.03 -0.01,-0.03 -0.01,-0.03 -0.01,-0.02 -0.00,-0.02 -0.00,-0.02 -0.00,-0.02 -0.00,-0.02 -0.00,-0.02 -0.00,-0.01 -0.00,-0.01 -0.00,-0.01 -0.00,-0.01 -0.00,-0.01 -0.00,-0.01 -0.00,-0.01 -0.00,-0.01 -0.00,-0.01 -0.00,-0.01 -0.00,-0.01 -0.00,-0.01 -0.00,-0.01 -0.00,-0.01 -0.00,-0.01 -0.00,-0.01 -0.00,-0.00 -0.00,-0.00 -0.00,-0.00 -0.00,-0.00 -0.00,-0.00 -0.00,-0.00 -0.00,-0.00 -0.00,-0.00 -0.00,-0.00 -0.00,-0.00 -0.00,-0.00 -0.00,-0.00"/></g>
+<g data-s="6"><line x1="71.02" y1="57.07" x2="65.76" y2="60.50" class="arw" marker-end="url(#gah)"/>
+<line x1="-7.54" y1="53.92" x2="-10.54" y2="50.74" class="arw" marker-end="url(#gah)"/>
+<line x1="-18.50" y1="9.44" x2="-17.14" y2="6.99" class="arw" marker-end="url(#gah)"/></g>
+<g data-s="7"><polyline fill="none" stroke="var(--curve)" stroke-width=".6" stroke-dasharray="2.2 1.6" points="100.00,0.00 99.84,-4.70 99.38,-9.37 98.61,-13.98 97.55,-18.52 96.19,-22.95 94.57,-27.26 92.68,-31.42 90.54,-35.41 88.18,-39.22 85.62,-42.82 82.87,-46.22 79.95,-49.39 76.89,-52.33 73.71,-55.03 70.42,-57.49 67.06,-59.72 63.64,-61.70 60.17,-63.44 56.69,-64.96 53.20,-66.24 49.72,-67.31 46.27,-68.16 42.86,-68.81 39.50,-69.27 36.21,-69.54 32.99,-69.64 29.84,-69.58 26.79,-69.36 23.83,-69.01 20.97,-68.53 18.21,-67.92 15.55,-67.21 13.00,-66.40 10.57,-65.51 8.24,-64.53 6.02,-63.48 3.90,-62.37 1.90,-61.21 0.00,-60.00 0.00,-60.00 -2.62,-58.14 -5.02,-56.21 -7.21,-54.23 -9.19,-52.23 -10.98,-50.21 -12.59,-48.19 -14.03,-46.18 -15.30,-44.18 -16.42,-42.22 -17.41,-40.29 -18.26,-38.40 -18.98,-36.55 -19.60,-34.76 -20.11,-33.01 -20.53,-31.32 -20.86,-29.69 -21.11,-28.12 -21.29,-26.60 -21.41,-25.14 -21.46,-23.74 -21.46,-22.39 -21.42,-21.11 -21.33,-19.87 -21.20,-18.70 -21.03,-17.57 -20.84,-16.50 -20.62,-15.48 -20.38,-14.51 -20.11,-13.58 -19.83,-12.70 -19.53,-11.86 -19.22,-11.07 -18.90,-10.31 -18.57,-9.60 -18.24,-8.92 -17.90,-8.28 -17.55,-7.67 -17.20,-7.09 -16.85,-6.55 -16.50,-6.03 -16.15,-5.55 -15.80,-5.09 -15.46,-4.65 -15.11,-4.24 -14.77,-3.85 -14.44,-3.49 -14.10,-3.14 -13.77,-2.82 -13.45,-2.51 -13.13,-2.23 -12.82,-1.95 -12.51,-1.70 -12.21,-1.46 -11.91,-1.23 -11.62,-1.02 -11.34,-0.82 -11.06,-0.64 -10.78,-0.46 -10.52,-0.30 -10.26,-0.14 -10.00,-0.00 -9.75,0.13 -9.51,0.26 -9.27,0.38 -9.04,0.49 -8.81,0.59 -8.59,0.69 -8.38,0.77 -8.17,0.86 -7.97,0.93 -7.77,1.01 -7.57,1.07 -7.39,1.13 -7.20,1.19 -7.02,1.24 -6.85,1.29 -6.68,1.33 -6.51,1.37 -6.35,1.41 -6.35,1.41 -3.48,1.65 -2.00,1.38 -1.21,1.08 -0.77,0.83 -0.51,0.64 -0.35,0.50 -0.25,0.40 -0.18,0.32 -0.13,0.26 -0.10,0.21 -0.08,0.18 -0.06,0.15 -0.05,0.13 -0.04,0.11 -0.03,0.09 -0.03,0.08 -0.02,0.07 -0.02,0.06 -0.01,0.05 -0.01,0.05 -0.01,0.04 -0.01,0.04 -0.01,0.03 -0.01,0.03 -0.01,0.03 -0.01,0.02 -0.00,0.02 -0.00,0.02 -0.00,0.02 -0.00,0.02 -0.00,0.02 -0.00,0.01 -0.00,0.01 -0.00,0.01 -0.00,0.01 -0.00,0.01 -0.00,0.01 -0.00,0.01 -0.00,0.01 -0.00,0.01 -0.00,0.01 -0.00,0.01 -0.00,0.01 -0.00,0.01 -0.00,0.01 -0.00,0.01 -0.00,0.01 -0.00,0.00 -0.00,0.00 -0.00,0.00 -0.00,0.00 -0.00,0.00 -0.00,0.00 -0.00,0.00 -0.00,0.00 -0.00,0.00 -0.00,0.00 -0.00,0.00 -0.00,0.00"/><line x1="65.76" y1="-60.50" x2="71.02" y2="-57.07" class="arw" marker-end="url(#gah)"/>
+<line x1="-10.54" y1="-50.74" x2="-7.54" y2="-53.92" class="arw" marker-end="url(#gah)"/>
+<line x1="-17.14" y1="-6.99" x2="-18.50" y2="-9.44" class="arw" marker-end="url(#gah)"/></g>
+
+<g data-s="8">
+<text x="102" y="-4" class="gt">ω = 0</text>
+<line x1="-1" y1="61" x2="-6" y2="67" class="lead"/><text x="-7" y="70" class="gt" text-anchor="end">−j2 (ω = 1)</text>
+<line x1="-1" y1="-61" x2="-6" y2="-67" class="lead"/><text x="-7" y="-68" class="gt" text-anchor="end">+j2 (ω = −1)</text>
+<line x1="-9.5" y1="1" x2="5" y2="18" class="lead"/><text x="6" y="21" class="gt">−0.333 (ω = √11 = 3.32)</text>
+<g transform="translate(-52,-60)">
+<line x1="0" y1="10" x2="8" y2="10" stroke="var(--curve)" stroke-width=".9"/><text x="10" y="11.4" class="gs2">ω = 0 → +∞</text>
+<line x1="0" y1="16" x2="8" y2="16" stroke="var(--curve)" stroke-width=".6" stroke-dasharray="2.2 1.6"/><text x="10" y="17.4" class="gs2">ω = −∞ → 0</text>
+</g>
+</g>
+
+<g data-s="9">
+<circle cx="-30" cy="0" r="7" fill="none" stroke="var(--ok)" stroke-width=".6" stroke-dasharray="1.5 1"/>
+<text x="-30" y="12" class="gs2 ok" text-anchor="middle">not encircled</text>
+</g>
+</svg>
+</div>
+<div class="cap" id="vcap"></div>
+<p class="tip">Each big square is 1 cm and each small square is 1 mm, like a real graph sheet. Use the arrow keys or the buttons to move between steps.</p>
+</section>
+</main>
+<script>
+{
+const P=[['0',3.333,0],['0.25',2.876,-1.398],['0.5',1.831,-2.188],['0.75',0.770,-2.297],['1',0,-2.000],['1.25',-0.448,-1.567],['1.5',-0.656,-1.149],['1.75',-0.715,-0.803],['2',-0.692,-0.538],['2.5',-0.556,-0.210],['3',-0.410,-0.051],['√11 ≈ 3.32',-0.333,0],['4',-0.212,0.047],['5',-0.112,0.055],['∞',0,0]];
+const g=document.getElementById('ptg'),tip=document.getElementById('tip2'),sf=document.getElementById('sf'),svg=document.getElementById('gs');
+const f=v=>(v<0?'−':v>0&&v!==0?'+':'')+Math.abs(v).toFixed(v===0?0:3).replace(/\.?0+$/,m=>m.startsWith('.')?'':m);
+const n2=(v,d)=>{const t=Math.abs(v).toFixed(d);return (v<0&&+t!==0?'−':'')+t;};
+g.innerHTML=P.map((p,i)=>{const x=(p[1]*30).toFixed(2),y=(-p[2]*30).toFixed(2);return '<circle class="dot" r="1.1" cx="'+x+'" cy="'+y+'"/><circle class="hit" r="3.2" cx="'+x+'" cy="'+y+'" data-i="'+i+'" tabindex="0" aria-label="ω = '+p[0]+'"></circle>';}).join('');
+let pinned=null;
+function show(el){
+const p=P[+el.dataset.i];const dot=el.previousElementSibling;
+g.querySelectorAll('.on').forEach(c=>c.classList.remove('on'));dot.classList.add('on');
+const im=p[2]===0?'0':(p[2]<0?'−j':'+j')+Math.abs(p[2]).toFixed(3);
+tip.innerHTML='<b>ω = '+p[0]+(p[0]==='∞'?'':' rad/s')+'</b>G = '+n2(p[1],3)+' '+(p[2]===0?'':im.replace(/^([−+])j/,'$1 j'))+'<br>Plot at x = '+n2(p[1]*3,1)+' cm, y = '+n2(p[2]*3,1)+' cm';
+const r=el.getBoundingClientRect(),b=sf.getBoundingClientRect();
+let left=r.left+r.width/2-b.left;tip.hidden=false;
+const w=tip.offsetWidth;left=Math.max(w/2+4,Math.min(b.width-w/2-4,left));
+tip.style.left=left+'px';tip.style.top=(r.top+r.height/2-b.top)+'px';
+}
+function hide(){if(pinned)return;tip.hidden=true;g.querySelectorAll('.on').forEach(c=>c.classList.remove('on'));}
+g.addEventListener('mouseover',e=>{const h=e.target.closest('.hit');if(h&&!pinned)show(h);});
+g.addEventListener('mouseout',e=>{if(e.target.closest('.hit'))hide();});
+g.addEventListener('focusin',e=>{const h=e.target.closest('.hit');if(h)show(h);});
+g.addEventListener('focusout',()=>{pinned=null;hide();});
+g.addEventListener('click',e=>{const h=e.target.closest('.hit');if(!h)return;if(pinned===h){pinned=null;hide();}else{pinned=h;show(h);}e.stopPropagation();});
+svg.addEventListener('click',()=>{if(pinned){pinned=null;hide();}});
+}
+{
+const caps=[
+['Step 1: Write the scale','Top-right corner: "Scale: X-axis 1 unit = 3 cm, Y-axis 1 unit = 3 cm". Each big square is 1 cm, so 1 unit = 3 big squares.'],
+['Step 2: Draw the axes','Origin about 5 cm from the left edge, halfway down. Mark 1, 2, 3 on the real axis every 3 cm (3 big squares) and j1, j2, −j1, −j2 on the imaginary axis. The red bar shows that 3 cm = 1 unit.'],
+['Step 3: Mark the critical point (−1, j0)','3 cm (3 big squares) left of the origin. Make it a clear dot or cross. The stability question is about this point.'],
+['Step 4: Plot the points','Plot each point from the table (cm from origin: x right, y down for negative Im). Example: ω = 0.5 is at x = 5.5 cm, y = −6.6 cm. Notice that ω = 0.75 sits lower than ω = 1. The curve dips below −j2 first.'],
+['Step 5: Join them with one smooth curve','Freehand, in pencil, no ruler. It should look like a rounded bowl at the bottom, then sweep up and to the left, cross the real axis at −1 cm (−0.333), and make a tiny hook up into the origin.'],
+['Step 6: Add arrows','2–3 arrowheads in the direction of increasing ω: from 3.33, down and to the left, then up into the origin.'],
+['Step 7: Draw the mirror image (dashed)','Reflect every point about the real axis: same x, opposite y. Draw it dashed, with arrows going from the origin back to 3.33. The two halves make one closed loop.'],
+['Step 8: Label everything','ω = 0 at 3.33, −j2 (ω = 1) and +j2, the crossing at −0.333 (ω = 3.32), and (−1, j0). Add a small legend: solid for ω = 0 → ∞, dashed for ω = −∞ → 0.'],
+['Step 9: Conclude','The loop crosses at −0.333, to the right of −1, so (−1, j0) is not encircled. N = 0, P = 0, ∴ Z = 0, and the system is STABLE. Write this under the graph.']
+];
+const N=caps.length,svg=document.getElementById('gs'),cap=document.getElementById('vcap'),lab=document.getElementById('vlabel'),dots=document.getElementById('vdots'),prev=document.getElementById('vprev'),next=document.getElementById('vnext'),cpos=document.getElementById('cpos');
+dots.innerHTML=caps.map((c,i)=>'<button type="button" data-i="'+(i+1)+'" aria-label="Go to step '+(i+1)+'">'+(i+1)+'</button>').join('');
+let cur=1,len=0;
+try{len=cpos.getTotalLength();}catch(e){len=0;}
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function show(n){
+const was=cur;cur=Math.max(1,Math.min(N,n));
+svg.querySelectorAll('[data-s]').forEach(el=>{const v=+el.dataset.s<=cur;el.style.opacity=v?1:0;el.style.pointerEvents=v?'':'none';});document.getElementById('tip2').hidden=true;
+svg.querySelectorAll('[data-only]').forEach(el=>{el.style.opacity=(+el.dataset.only===cur)?1:0;});
+svg.querySelectorAll('[data-hide]').forEach(el=>{el.style.opacity=(cur>=+el.dataset.hide)?0:1;});
+if(cur===5&&was<5&&len&&!reduce){cpos.style.transition='none';cpos.style.strokeDasharray=len;cpos.style.strokeDashoffset=len;cpos.getBoundingClientRect();cpos.style.transition='stroke-dashoffset 1.6s ease-in-out';cpos.style.strokeDashoffset=0;}
+else if(cur<5){cpos.style.strokeDashoffset=len||0;}
+else{cpos.style.transition='none';cpos.style.strokeDashoffset=0;}
+cap.innerHTML='<b>'+caps[cur-1][0]+'</b>'+caps[cur-1][1];
+lab.textContent='Step '+cur+' of '+N;
+prev.disabled=cur===1;next.disabled=cur===N;
+dots.querySelectorAll('button').forEach(b=>b.setAttribute('aria-current',+b.dataset.i===cur?'true':'false'));
+}
+prev.addEventListener('click',()=>show(cur-1));
+next.addEventListener('click',()=>show(cur+1));
+dots.addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(+b.dataset.i);});
+document.querySelector('.vg').addEventListener('keydown',e=>{if(e.key==='ArrowRight'){show(cur+1);e.preventDefault();}if(e.key==='ArrowLeft'){show(cur-1);e.preventDefault();}});
+cur=0;show(1);
+}
+</script>
+</body>
+</html>
